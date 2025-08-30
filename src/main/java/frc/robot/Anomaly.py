@@ -1,27 +1,27 @@
 import json
 import os
+import matplotlib.pyplot as plt
+from datetime import datetime
 
-# File path to the log file
-LOG_FILE = "odometry_log.json"
+# File path to the velocity log file
+LOG_FILE = "velocity_log.json"
 
-# Thresholds for anomaly detection
-X_THRESHOLD = (-5.0, 5.0)  # Example thresholds for x position
-Y_THRESHOLD = (-5.0, 5.0)  # Example thresholds for y position
+# Threshold for velocity anomaly detection
+VELOCITY_THRESHOLD = (0.0, 20.0)  # Example thresholds for velocity (min, max)
 
 def detect_anomalies(data):
     anomalies = []
     for entry in data:
         print(f"Processing entry: {entry}")  # Debugging
-        x = entry.get("x", None)
-        y = entry.get("y", None)
-        timestamp = entry.get("timestamp", "unknown")
+        velocity = entry.get("velocity", None)
+        timestamp = entry.get("timestamp", None)
 
-        if x is not None and not (X_THRESHOLD[0] <= x <= X_THRESHOLD[1]):
-            print(f"Anomaly detected in x: {x}")  # Debugging
-            anomalies.append(f"Anomaly detected in x at {timestamp}: {x}")
-        if y is not None and not (Y_THRESHOLD[0] <= y <= Y_THRESHOLD[1]):
-            print(f"Anomaly detected in y: {y}")  # Debugging
-            anomalies.append(f"Anomaly detected in y at {timestamp}: {y}")
+        # Check if velocity is outside the acceptable range
+        if velocity is not None and not (VELOCITY_THRESHOLD[0] <= velocity <= VELOCITY_THRESHOLD[1]):
+            # Convert timestamp from milliseconds to a readable datetime
+            readable_timestamp = datetime.fromtimestamp(timestamp / 1000).isoformat()
+            print(f"Anomaly detected in velocity: {velocity}")  # Debugging
+            anomalies.append(f"Anomaly detected in velocity at {readable_timestamp}: {velocity}")
     return anomalies
 
 def read_log_file(file_path):
@@ -43,25 +43,60 @@ def read_log_file(file_path):
         print(f"Error reading file {file_path}: {e}")
     return valid_entries
 
+def plot_velocity(data):
+    # Extract timestamps and velocities
+    timestamps = []
+    velocities = []
+
+    for entry in data:
+        timestamp = entry.get("timestamp", None)
+        velocity = entry.get("velocity", None)
+
+        if timestamp and velocity is not None:
+            # Convert timestamp from milliseconds to datetime object
+            timestamps.append(datetime.fromtimestamp(timestamp / 1000))
+            velocities.append(velocity)
+
+    # Convert timestamps to seconds since the start
+    if timestamps:
+        start_time = timestamps[0]
+        time_in_seconds = [(t - start_time).total_seconds() for t in timestamps]
+
+        # Create the plot
+        plt.figure(figsize=(10, 6))
+        plt.plot(time_in_seconds, velocities, marker='o', label='Velocity')
+        plt.axhline(VELOCITY_THRESHOLD[0], color='red', linestyle='--', label='Min Threshold')
+        plt.axhline(VELOCITY_THRESHOLD[1], color='red', linestyle='--', label='Max Threshold')
+
+        # Add labels, title, and legend
+        plt.title("Velocity vs Time")
+        plt.xlabel("Time (seconds)")
+        plt.ylabel("Velocity")
+        plt.legend()
+        plt.grid(True)
+
+        # Show the plot
+        plt.show()
+    else:
+        print("No valid data to plot.")
+
 def main():
-    try:
-        # Read the log file
-        data = read_log_file(LOG_FILE)
+    # Read the velocity log file
+    data = read_log_file(LOG_FILE)
 
-        # Detect anomalies
-        anomalies = detect_anomalies(data)
+    # Detect anomalies
+    anomalies = detect_anomalies(data)
 
-        # Print anomalies
-        if anomalies:
-            print("Anomalies detected:")
-            for anomaly in anomalies:
-                print(anomaly)
-        else:
-            print("No anomalies detected.")
-    except KeyboardInterrupt:
-        print("\nProcess interrupted by the user. Exiting gracefully...")
-    except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+    # Print anomalies
+    if anomalies:
+        print("Anomalies detected:")
+        for anomaly in anomalies:
+            print(anomaly)
+    else:
+        print("No anomalies detected.")
+
+    # Plot the velocity data
+    plot_velocity(data)
 
 if __name__ == "__main__":
     main()
