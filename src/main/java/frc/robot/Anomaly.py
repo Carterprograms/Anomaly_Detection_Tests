@@ -1,5 +1,6 @@
 import json
 import os
+import matplotlib.pyplot as plt  # Import matplotlib
 
 # File path to the log file
 LOG_FILE = "odometry_log.json"
@@ -43,25 +44,46 @@ def read_log_file(file_path):
         print(f"Error reading file {file_path}: {e}")
     return valid_entries
 
+def plot_data(data):
+    # Extract x and y values
+    x_values = [entry.get("x", 0) for entry in data]
+    y_values = [entry.get("y", 0) for entry in data]
+
+    # Create a line plot
+    plt.figure(figsize=(8, 6))
+    plt.plot(x_values, y_values, marker='o', color='blue', label='Data Points')  # Line graph with markers
+    plt.axhline(Y_THRESHOLD[0], color='red', linestyle='--', label='Y Threshold')
+    plt.axhline(Y_THRESHOLD[1], color='red', linestyle='--')
+    plt.axvline(X_THRESHOLD[0], color='green', linestyle='--', label='X Threshold')
+    plt.axvline(X_THRESHOLD[1], color='green', linestyle='--')
+
+    # Add labels and title
+    plt.title("X vs Y Line Graph")
+    plt.xlabel("X Position")
+    plt.ylabel("Y Position")
+    plt.legend()
+    plt.grid(True)
+
+    # Show the plot
+    plt.show()
+
 def main():
-    try:
-        # Read the log file
-        data = read_log_file(LOG_FILE)
+    # Read the log file
+    data = read_log_file(LOG_FILE)
 
-        # Detect anomalies
-        anomalies = detect_anomalies(data)
+    # Detect anomalies
+    anomalies = detect_anomalies(data)
 
-        # Print anomalies
-        if anomalies:
-            print("Anomalies detected:")
-            for anomaly in anomalies:
-                print(anomaly)
-        else:
-            print("No anomalies detected.")
-    except KeyboardInterrupt:
-        print("\nProcess interrupted by the user. Exiting gracefully...")
-    except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+    # Print anomalies
+    if anomalies:
+        print("Anomalies detected:")
+        for anomaly in anomalies:
+            print(anomaly)
+    else:
+        print("No anomalies detected.")
+
+    # Plot the data
+    plot_data(data)
 
 if __name__ == "__main__":
     main()
